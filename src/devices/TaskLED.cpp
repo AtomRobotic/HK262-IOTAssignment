@@ -17,14 +17,14 @@ void TaskLEDControl(void *pvParameters) {
       // }
       if(xQueuePeek(app->xQueueSensor, &rcvSensorData, 0) == pdTRUE){
         // Normal
-        if (rcvSensorData.temperature > 20 && rcvSensorData.temperature < 30){
+        if (rcvSensorData.temperature > 20 && rcvSensorData.temperature < 35){
           delayTime = 1000;
         } // Warning
         else if((rcvSensorData.temperature >= 15 && rcvSensorData.temperature <= 20) || 
-                (rcvSensorData.temperature >= 30 && rcvSensorData.temperature <= 35)){
+                (rcvSensorData.temperature >= 35 && rcvSensorData.temperature <= 40)){
           delayTime = 500;
         } // Critical
-        else if (rcvSensorData.temperature < 15 && rcvSensorData.temperature > 35){
+        else if (rcvSensorData.temperature < 15 || rcvSensorData.temperature > 40){
           delayTime = 200;
         }
       }

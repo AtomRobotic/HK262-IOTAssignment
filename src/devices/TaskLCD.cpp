@@ -42,23 +42,21 @@ void TaskLCD(void *pvParameters){
             continue; // Skip LCD update in MANUAL mode
           }
           else if(xQueuePeek(app->xQueueSensor, &rcvSensorData, 0) == pdTRUE){
+
             rcvSensorData = app->sensorData;
             float temperature = rcvSensorData.temperature;
             float humidity = rcvSensorData.humidity;
 
-            if(temperature > 20 && temperature < 30){
-              state = "Normal";
-            } else if((temperature >= 15 && temperature <= 20) || (temperature >= 30 && temperature <= 35)){
+            if((temperature >= 15 && temperature <= 20) || (temperature >= 35 && temperature <= 40) || (humidity >= 50 && humidity <= 60) || (humidity >= 80 && humidity <= 90)){
+              Serial.println("State: Warning");
               state = "Warning";
-            } else {
-              state = "Critical";
             }
-
-            if(humidity > 50 && humidity < 80){
+            else if((temperature > 20 && temperature < 35) || (humidity > 60 && humidity < 80)){
               state = "Normal";
-            } else if((humidity >= 40 && humidity <= 50) || (humidity >= 80 && humidity <= 90)){
-              state = "Warning";
-            } else {
+              Serial.println("State: Normal");
+            } 
+            else {
+              Serial.println("State: Critical");
               state = "Critical";
             }
 
@@ -66,7 +64,8 @@ void TaskLCD(void *pvParameters){
             lcd.setCursor(0,0);
             lcd.print("State: ");
             lcd.print(state);
-
+            
+            float actionTime = millis();
 
             vTaskDelay(2000);
             lcd.clear();

@@ -9,7 +9,7 @@ void initMQTTTask(void *pvParameters) {
     prefs.begin("iot_config", false);
     String mqtt_server = prefs.getString("server", "app.coreiot.io"); // Mặc định local
     int mqtt_port = prefs.getInt("port", 1883);
-    String mqtt_token = prefs.getString("token", "4rhHtCs98RoOhzFz6DlD"); // Mặc định local
+    String mqtt_token = prefs.getString("token", "guj74gak2t88iceiz8ci"); // Mặc định local
     prefs.end();
 
     WiFiClient espClient;

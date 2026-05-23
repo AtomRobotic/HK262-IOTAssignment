@@ -17,6 +17,9 @@ void TaskTemperature_Humidity(void *pvParameters){
       temperature = humidity = -1;
     }
 
+    // float temperature = 42.16;
+    // float humidity = 45.23;
+
     app->sensorData.temperature = temperature;
     app->sensorData.humidity = humidity;
 

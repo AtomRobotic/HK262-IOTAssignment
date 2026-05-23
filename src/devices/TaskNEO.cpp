@@ -45,9 +45,9 @@ void TaskNeoLED(void *pvParameters) {
         float humidity = rcvSensorData.humidity;
 
         int colorIndex;
-        if (humidity > 50 && humidity < 80) {
+        if (humidity > 60 && humidity < 80) {
           colorIndex = GREEN; // Normal
-        } else if ((humidity >= 40 && humidity <= 50) || (humidity >= 80 && humidity <= 90)) {
+        } else if ((humidity >= 50 && humidity <= 60) || (humidity >= 80 && humidity <= 90)) {
           colorIndex = ORANGE; // Warning
         } else {
           colorIndex = RED; // Critical
