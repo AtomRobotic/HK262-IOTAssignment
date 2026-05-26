@@ -3,7 +3,7 @@
 
 void setupWiFi() {
     // Thông tin mạng phát ra để cấu hình (Cố định)
-    const char* ap_ssid = "ESP32_Config_AP";
+    const char* ap_ssid = "ESP32_Config_AP2";
     const char* ap_pass = "12345678";  
     
     // ĐỌC THÔNG TIN WI-FI TỪ BỘ NHỚ FLASH
