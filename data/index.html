@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hệ thống IoT Giám Sát</title>
+  <style>
+    /* --- CSS CƠ BẢN --- */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; padding: 40px 20px; }
+    .container { width: 100%; max-width: 1000px; display: flex; flex-direction: column; gap: 20px; }
+
+    /* --- HEADER & NAV --- */
+    .header-card { background-color: #ffffff; border-radius: 8px; border: 1px solid #e8e8e8; padding: 20px 24px; display: flex; align-items: center; }
+    .title-section .main-title { color: #2f54eb; font-size: 24px; font-weight: 700; }
+    .title-section .sub-title { color: #333333; font-size: 24px; font-weight: 700; margin-left: 6px; }
+    .nav-card { background-color: #ffffff; border-radius: 8px; border: 1px solid #e8e8e8; display: flex; padding: 0 20px; }
+    .tab-btn { background: none; border: none; color: #595959; padding: 16px 20px; font-size: 16px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; border-bottom: 3px solid transparent; transition: all 0.3s; }
+    .tab-btn:hover { color: #2f54eb; }
+    .tab-btn.active { color: #2f54eb; border-bottom: 3px solid #2f54eb; }
+    .tab-content { display: none; animation: fadeIn 0.3s ease-in-out; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* --- TAB GIÁM SÁT --- */
+    .sensor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; margin-top: 10px; }
+    .sensor-card { background-color: #ffffff; border-radius: 8px; border: 1px solid #e8e8e8; padding: 30px 24px; display: flex; flex-direction: column; position: relative; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+    .sensor-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px; }
+    .temp-card::before { background-color: #ff4d4f; } 
+    .hum-card::before { background-color: #1890ff; } 
+    
+    .card-header { display: flex; justify-content: space-between; align-items: center; color: #595959; font-size: 20px; font-weight: 600; }
+    .card-header .icon { font-size: 28px; }
+    .card-body { margin-top: 20px; display: flex; align-items: baseline; }
+    .card-value { font-size: 56px; font-weight: bold; line-height: 1; }
+    .temp-card .card-value { color: #cf1322; } .hum-card .card-value { color: #096dd9; } 
+    .card-unit { font-size: 24px; color: #8c8c8c; margin-left: 10px; font-weight: 600; }
+    
+    .progress-wrapper { margin-top: 25px; width: 100%; height: 8px; background-color: #f0f0f0; border-radius: 4px; position: relative; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 4px; position: absolute; top: 0; left: 0; transition: width 0.5s ease-in-out; }
+    .temp-card .progress-fill { background-color: #ff4d4f; width: 0%; } 
+    .hum-card .progress-fill { background-color: #1890ff; width: 0%; }
+
+    .card-footer { margin-top: 20px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+    .optimal-text { color: #8c8c8c; font-weight: 500; }
+    .status-badge { background-color: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; padding: 4px 12px; border-radius: 4px; font-weight: 600; }
+    .status-badge.warning { background-color: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
+
+    /* Khối AI */
+    .ai-card { background-color: #ffffff; border-radius: 8px; border: 1px solid #e8e8e8; padding: 24px; margin-top: 20px; position: relative; }
+    .ai-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background-color: #722ed1; }
+    .ai-header { display: flex; justify-content: space-between; align-items: center; color: #595959; font-size: 20px; font-weight: 600; margin-bottom: 20px; }
+    .ai-body { background-color: #f9f0ff; border: 1px dashed #d3adf7; border-radius: 8px; padding: 24px; display: flex; align-items: center; gap: 40px; }
+    .ai-score-box { text-align: center; border-right: 1px solid #d3adf7; padding-right: 40px; min-width: 200px; }
+    .ai-score { font-size: 56px; font-weight: bold; color: #722ed1; line-height: 1; }
+    .ai-score-label { font-size: 15px; color: #595959; margin-top: 8px; font-weight: 600; }
+    .ai-recommendation { flex-grow: 1; }
+    .ai-status { font-size: 22px; font-weight: bold; color: #52c41a; margin-bottom: 8px; }
+    .ai-status.warning { color: #fa8c16; } .ai-status.danger { color: #f5222d; }
+    .ai-text { font-size: 16px; color: #595959; line-height: 1.6; font-weight: 500;}
+
+    /* --- FORM CONTROL (Cài đặt) --- */
+    .panel-card { background: #fff; border-radius: 8px; border: 1px solid #e8e8e8; padding: 24px; margin-top: 10px; }
+    .panel-title { font-size: 20px; font-weight: 700; color: #2c3e50; margin-bottom: 20px; }
+    
+    /* Chế độ hoạt động */
+    .mode-selector { display: flex; gap: 10px; background: #f0f2f5; padding: 6px; border-radius: 8px; margin-bottom: 20px; }
+    .mode-btn { flex: 1; padding: 12px; border: none; border-radius: 6px; font-size: 16px; font-weight: 600; color: #595959; cursor: pointer; transition: 0.3s; background: transparent; }
+    .mode-btn.active { background: #ffffff; color: #2f54eb; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    
+    /* --- CSS NÂNG CẤP CHO ĐIỀU KHIỂN THỦ CÔNG --- */
+    .manual-list { display: flex; flex-direction: column; gap: 15px; }
+    .manual-item { 
+        display: flex; justify-content: space-between; align-items: center; 
+        padding: 20px; background-color: #fafafa; border: 1px solid #e8e8e8; 
+        border-radius: 8px; transition: all 0.3s;
+    }
+    .manual-item:hover { border-color: #d9d9d9; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    
+    .device-info { display: flex; align-items: center; gap: 15px; }
+    .device-icon { 
+        font-size: 24px; background: #fff; width: 48px; height: 48px; 
+        display: flex; justify-content: center; align-items: center; 
+        border-radius: 12px; border: 1px solid #f0f0f0; box-shadow: 0 2px 4px rgba(0,0,0,0.02); 
+    }
+    .device-name { font-size: 16px; font-weight: 600; color: #2c3e50; }
+    
+    .btn-group { display: flex; gap: 10px; }
+    .action-btn { 
+        padding: 10px 24px; border: none; border-radius: 6px; font-size: 14px; 
+        font-weight: bold; cursor: pointer; transition: 0.3s; 
+    }
+    .btn-on { background-color: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+    .btn-on:hover { background-color: #52c41a; color: white; }
+    .btn-off { background-color: #fff2f0; color: #ff4d4f; border: 1px solid #ffccc7; }
+    .btn-off:hover { background-color: #ff4d4f; color: white; }
+    
+    /* Class làm mờ khi ở chế độ AUTO */
+    .disabled { opacity: 0.4; pointer-events: none; filter: grayscale(100%); }
+
+    /* --- Cài đặt mạng --- */
+    .input-group { margin-bottom: 16px; }
+    .input-group label { display: block; font-size: 14px; font-weight: 600; color: #595959; margin-bottom: 8px; }
+    .input-group input { width: 100%; padding: 12px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 15px; }
+    .input-group input:focus { border-color: #2f54eb; outline: none; box-shadow: 0 0 0 2px rgba(47,84,235,0.2); }
+    .save-btn { width: 100%; padding: 16px; background-color: #2f54eb; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+    .save-btn:hover { background-color: #1d39c4; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header-card">
+      <div class="title-section"><span class="main-title">Hệ thống Quản lý IoT</span><span class="sub-title">(Yolo)</span></div>
+    </div>
+    
+    <div class="nav-card">
+      <button class="tab-btn active" onclick="openTab(event, 'tab-monitor')"><span>📊</span> Giám sát</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab-control')"><span>🎛️</span> Điều khiển</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab-settings')"><span>⚙️</span> Cài đặt</button>
+    </div>
+
+    <div id="tab-monitor" class="tab-content active">
+      <div class="sensor-grid">
+        <div class="sensor-card temp-card">
+          <div class="card-header"><span>Nhiệt độ</span><span class="icon">🌡️</span></div>
+          <div class="card-body"><div class="card-value" id="temp">--</div><div class="card-unit">°C</div></div>
+          <div class="progress-wrapper"><div class="progress-fill" id="temp-progress"></div></div>
+          <div class="card-footer"><span class="optimal-text">Tối ưu: 20-30°C</span><span class="status-badge" id="temp-status">Đang tải...</span></div>
+        </div>
+        
+        <div class="sensor-card hum-card">
+          <div class="card-header"><span>Độ ẩm</span><span class="icon">💧</span></div>
+          <div class="card-body"><div class="card-value" id="hum">--</div><div class="card-unit">%</div></div>
+          <div class="progress-wrapper"><div class="progress-fill" id="hum-progress"></div></div>
+          <div class="card-footer"><span class="optimal-text">Tối ưu: 50-80%</span><span class="status-badge" id="hum-status">Đang tải...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-control" class="tab-content">
+      
+      <div class="panel-card">
+        <div class="panel-title">⚙️ Chế độ hoạt động</div>
+        <div class="mode-selector">
+            <button class="mode-btn" id="btn-manual" onclick="setMode('manual')">🖐️ Thủ công</button>
+            <button class="mode-btn active" id="btn-auto" onclick="setMode('auto')">🤖 Tự động (TinyML)</button>
+        </div>
+        <div style="background-color: #f6ffed; border: 1px solid #b7eb8f; padding: 15px; border-radius: 6px; margin-top: 15px;">
+            <p style="color: #389e0d; font-size: 14px; line-height: 1.6; margin: 0;">
+                <b>🤖 Ở chế độ Tự động:</b> Mô hình TinyML sẽ phân tích dữ liệu Nhiệt độ và Độ ẩm để tự ra quyết định bật/tắt thiết bị cho phù hợp nhất.<br>
+                <b>🖐️ Ở chế độ Thủ công:</b> Bạn có toàn quyền điều khiển thiết bị bằng các nút bấm bên dưới.
+            </p>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">🎛️ Điều khiển Thủ công</div>
+        
+        <div id="manual-controls" class="manual-list disabled">
+          
+          <div class="manual-item">
+            <div class="device-info">
+                <div class="device-icon">💧</div>
+                <div class="device-name">Máy Bơm Nước</div>
+            </div>
+            <div class="btn-group">
+              <button class="action-btn btn-on" onclick="sendCmd(1, 1)">BẬT</button>
+              <button class="action-btn btn-off" onclick="sendCmd(1, 0)">TẮT</button>
+            </div>
+          </div>
+          
+          <div class="manual-item">
+            <div class="device-info">
+                <div class="device-icon">💨</div>
+                <div class="device-name">Quạt Thông Gió</div>
+            </div>
+            <div class="btn-group">
+              <button class="action-btn btn-on" onclick="sendCmd(2, 1)">BẬT</button>
+              <button class="action-btn btn-off" onclick="sendCmd(2, 0)">TẮT</button>
+            </div>
+          </div>
+          
+        </div>
+      </div>
+
+    </div>
+
+    <div id="tab-settings" class="tab-content">
+      <div style="max-width: 700px; margin: 0 auto;">
+        
+        <div class="panel-card">
+          <div class="panel-title">📶 Cấu hình Mạng Wi-Fi</div>
+          <div class="input-group">
+            <label>Tên mạng Wi-Fi (SSID)</label>
+            <input type="text" id="ssid" placeholder="Nhập tên Wi-Fi (Ví dụ: Home_Network)">
+          </div>
+          <div class="input-group">
+            <label>Mật khẩu (Password)</label>
+            <input type="password" id="pass" placeholder="Bỏ trống nếu Wi-Fi không có mật khẩu">
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title">☁️ Cấu hình Máy chủ (MQTT Broker)</div>
+          <div class="input-group">
+            <label>Địa chỉ Máy chủ</label>
+            <input type="text" id="mqtt_server" placeholder="Ví dụ: app.coreiot.io">
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 15px;">
+            <div class="input-group">
+              <label>Cổng kết nối (Port)</label>
+              <input type="number" id="mqtt_port" value="1883">
+            </div>
+            <div class="input-group">
+              <label>Mã xác thực (Access Token)</label>
+              <input type="text" id="mqtt_token" placeholder="Chuỗi Token cấp bởi Server">
+            </div>
+          </div>
+        </div>
+
+        <button class="save-btn" style="box-shadow: 0 4px 6px rgba(47,84,235,0.2);" onclick="saveNetworkConfig()">
+          💾 LƯU CẤU HÌNH VÀ KHỞI ĐỘNG LẠI MẠCH
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- <script src="/script.js"></script> -->
+  <script>function openTab(evt, tabId) {
+    let tabContents = document.getElementsByClassName("tab-content");
+    for (let i = 0; i < tabContents.length; i++) { tabContents[i].classList.remove("active"); }
+    let tabBtns = document.getElementsByClassName("tab-btn");
+    for (let i = 0; i < tabBtns.length; i++) { tabBtns[i].classList.remove("active"); }
+    document.getElementById(tabId).classList.add("active");
+    evt.currentTarget.classList.add("active");
+}
+
+// Logic lấy dữ liệu từ ESP32 mỗi 5 giây
+setInterval(function() {
+    fetch('/data')
+        .then(res => res.json())
+        .then(data => {
+            let t = parseFloat(data.t); 
+            let h = parseFloat(data.h); 
+            
+            // Cập nhật số liệu hiển thị
+            document.getElementById('temp').innerHTML = t.toFixed(1); 
+            document.getElementById('hum').innerHTML = h.toFixed(1); 
+
+            // Cập nhật thanh Progress
+            document.getElementById('temp-progress').style.width = Math.min((t / 50 * 100), 100) + "%";
+            document.getElementById('hum-progress').style.width = Math.min(h, 100) + "%";
+
+            // Logic cảnh báo nhiệt độ
+            let tempBadge = document.getElementById('temp-status');
+            if (t >= 20 && t <= 30) {
+                tempBadge.innerHTML = '✓ Normal'; 
+                tempBadge.className = 'status-badge';
+            } else if ((t >= 15 && t < 20) || (t > 30 && t <= 35)) {
+                tempBadge.innerHTML = '⚠️ Warning'; 
+                tempBadge.className = 'status-badge warning';
+            } else {
+                tempBadge.innerHTML = '🚨 Critical'; 
+                tempBadge.className = 'status-badge warning'; 
+                tempBadge.style.color = '#f5222d'; 
+                tempBadge.style.borderColor = '#ffa39e';
+                tempBadge.style.backgroundColor = '#fff1f0';
+            }
+
+            // Logic cảnh báo độ ẩm
+            let humBadge = document.getElementById('hum-status');
+            if (h >= 50 && h <= 80) {
+                humBadge.innerHTML = '✓ Normal'; 
+                humBadge.className = 'status-badge';
+            } else if ((h >= 40 && h < 50) || (h > 80 && h <= 90)) {
+                humBadge.innerHTML = '⚠️ Warning'; 
+                humBadge.className = 'status-badge warning';
+            } else {
+                humBadge.innerHTML = '🚨 Critical'; 
+                humBadge.className = 'status-badge warning';
+                humBadge.style.color = '#f5222d'; 
+                humBadge.style.borderColor = '#ffa39e';
+                humBadge.style.backgroundColor = '#fff1f0';
+            }
+
+        })
+        .catch(e => console.log("Lỗi lấy dữ liệu:", e));
+}, 5000);
+
+// Nút gạt chế độ (UI tạm)
+function setMode(mode) {
+    document.getElementById('btn-manual').classList.toggle('active', mode === 'manual');
+    document.getElementById('btn-auto').classList.toggle('active', mode === 'auto');
+    console.log("Đã chuyển chế độ:", mode);
+}
+
+function sendCmd(deviceId, state) {
+    fetch(`/relay?id=${deviceId}&state=${state}`).then(response => { if(response.ok) console.log(`Gửi lệnh OK`); });
+}
+
+// --- HÀM LƯU CẤU HÌNH XUỐNG ESP32 ---
+function saveNetworkConfig() {
+    const ssid = document.getElementById('ssid').value;
+    const pass = document.getElementById('pass').value;
+    const server = document.getElementById('mqtt_server').value;
+    const port = document.getElementById('mqtt_port').value;
+    const token = document.getElementById('mqtt_token').value;
+
+    if(!ssid && !pass && !server && !token) {
+        if(!confirm("Bạn đang để trống thông tin. Mạch sẽ khởi động lại với cấu hình cũ. Tiếp tục?")) return;
+    }
+    
+    // Gửi URL chứa Query Params xuống ESP32
+    const url = `/config?ssid=${encodeURIComponent(ssid)}&pass=${encodeURIComponent(pass)}&server=${encodeURIComponent(server)}&port=${port}&token=${encodeURIComponent(token)}`;
+    fetch(url).then(response => {
+        if(response.ok) {
+            alert("Đã lưu thành công! ESP32 đang khởi động lại...");
+            setTimeout(() => { window.location.reload(); }, 5000);
+        } else {
+            alert("Lỗi khi lưu cấu hình!");
+        }
+    }).catch(error => alert("Lỗi kết nối tới mạch ESP32!"));
+}
+
+// Hàm chuyển đổi chế độ Auto / Manual
+function setMode(mode) {
+    // 1. Đổi màu nút bấm UI
+    document.getElementById('btn-manual').classList.toggle('active', mode === 'manual');
+    document.getElementById('btn-auto').classList.toggle('active', mode === 'auto');
+    
+    // 2. Làm mờ hoặc Mở khóa khu vực nút bấm thủ công
+    let manualControls = document.getElementById('manual-controls');
+    if (mode === 'manual') {
+        manualControls.classList.remove('disabled');
+    } else {
+        manualControls.classList.add('disabled');
+    }
+    
+    // 3. Gửi tín hiệu xuống ESP32 (0 = AUTO, 1 = MANUAL theo enum Mode trong C++)
+    let modeValue = (mode === 'auto') ? 0 : 1;
+    fetch(`/set_mode?mode=${modeValue}`)
+        .then(response => {
+            if(response.ok) console.log("Đã chuyển sang chế độ:", mode.toUpperCase());
+        })
+        .catch(e => console.error("Lỗi chuyển chế độ", e));
+}
+
+// Hàm gửi lệnh Bật/Tắt thiết bị
+function sendCmd(deviceId, state) {
+    fetch(`/relay?id=${deviceId}&state=${state}`)
+        .then(response => { 
+            if(response.ok) {
+                console.log(`Đã gửi lệnh điều khiển: Thiết bị ${deviceId} -> ${state ? 'BẬT' : 'TẮT'}`); 
+            }
+        })
+        .catch(e => console.error("Lỗi điều khiển", e));
+}
+
+// --- TỰ ĐỘNG TẢI CẤU HÌNH HIỆN TẠI KHI MỞ TRANG ---
+window.onload = function() {
+    fetch('/get_config')
+        .then(response => response.json())
+        .then(data => {
+            if(data.ssid) {
+                document.getElementById('ssid').placeholder = "Đang dùng: " + data.ssid;
+            }
+            if(data.server) document.getElementById('mqtt_server').value = data.server;
+            if(data.port) document.getElementById('mqtt_port').value = data.port;
+            if(data.token) document.getElementById('mqtt_token').value = data.token;
+        })
+        .catch(e => console.log("Chưa tải được cấu hình mạng"));
+};</script>
+</body>
+</html>
